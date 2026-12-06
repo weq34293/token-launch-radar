@@ -1,4 +1,4 @@
-// Token Radar, radar-2: the sealed snapshot in, the ranked board and dashboard out.
+// Token Radar, radar-3: the sealed snapshot in, the ranked board and dashboard out.
 //
 // The program reads the snapshot at /input/snapshot.json (or --input <file|dir>),
 // scores every pre-token protocol with lib/radar.ts, writes the ranked board to
