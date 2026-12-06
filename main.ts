@@ -1,11 +1,13 @@
-// Token Radar, radar-3: the sealed snapshot in, the ranked board and dashboard out.
+// Token Radar, radar-4: the sealed snapshot in, the ranked board and dashboard out.
 //
 // The program reads the snapshot at /input/snapshot.json (or --input <file|dir>),
-// scores every pre-token protocol with lib/radar.ts, writes the ranked board to
-// /output/board.json and the dashboard's data beside the page, copies this
-// repository's dashboard/ and screenshots/ to /output, and writes
-// /output/dossier.json with the vendored make.fun library. Standard library only,
-// no network, and the same bytes on every run.
+// scores every pre-token protocol with lib/radar.ts (a size-curve value model
+// and a peers'-record odds model, every term kept only when it passes two
+// held-out tests), writes the ranked board to /output/board.json and the
+// dashboard's data beside the page, copies this repository's dashboard/ and
+// screenshots/ to /output, and writes /output/dossier.json with the vendored
+// make.fun library. Standard library only, no network, and the same bytes on
+// every run: the bootstrap refits are seeded, the fits are closed-form.
 //
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts --input ../input/snapshot.json
@@ -84,6 +86,7 @@ for (const name of shots) {
 writeFileSync(join(out, 'dossier.json'), buildDossier(out, { text_max_bytes: TEXT_MAX_BYTES, screenshots: SHOT_CAPS, dashboard: DASH_CAPS }));
 
 process.stdout.write(
-  `token radar: ${snapshot.protocols.length} protocols, ${snapshot.watchlist.length} on the watchlist, ${bundle.rows.length} rows scored (${bundle.early_size} early, ${bundle.live_size} live set aside)\n` +
+  `token radar: ${snapshot.protocols.length} protocols, ${snapshot.watchlist.length} on the watchlist, ${bundle.rows.length} rows scored ` +
+    `(value miss x${bundle.value.model_miss[1]} walk-forward vs x${bundle.value.flat_miss[1]} flat; odds Brier ${bundle.odds.model_brier[1]} vs ${bundle.odds.base_brier[1]} base rate)\n` +
     `token radar: wrote ${join(out, 'board.json')}, ${join(out, 'data.js')}, ${join(out, 'dashboard')} (${dashFiles.length} files), ${join(out, 'screenshots')} (${shots.length} images) and ${join(out, 'dossier.json')}\n`,
 );

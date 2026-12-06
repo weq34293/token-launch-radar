@@ -1,57 +1,75 @@
-# Token Radar — radar-3
+# Token Radar — radar-4
 
 A radar that accounts for every protocol in the sealed snapshot and ranks the
-pre-token ones by what a launch would be worth, each with token odds and a
-costed farm verdict.
+pre-token ones by what a launch would be worth, each with token odds, an
+uncertainty range and a costed farm verdict. Every number is fitted from the
+snapshot at runtime and tested held-out twice; the dashboard refits the same
+models in the browser and checks its table against `board.json`.
 
 ## The ledger
 
-All 758 protocols are classified once: 416 whose token already trades, 144 set
-aside by rule (128 bridge/staking/CEX categories, 11 versioned pools, 5 wrapped
-names), and 198 ranked — the 40 watchlist protocols plus 158 early ones the
-same rule lets through, 20 of them above the $50M floor.
+All 758 protocols are classified once: 87 priced comps (dated tokens with a
+usable cap) and 329 that record a token without one; 144 set aside by rule
+(43 bridges, 43 liquid staking, 42 exchanges, 16 versioned/wrapped); and 198
+ranked — the 40 watchlist protocols, 138 early ones under the $50M floor, and
+20 off-list protocols above the floor for which the watchlist names no parent
+protocol.
 
-## The model (radar-3)
+## The value model
 
-`implied = round(tvl x multiple x growthMult x maturityMult)`,
-`expected = implied x token odds`.
+`value if a token launches = exp(intercept + slope * ln TVL + category effect)`,
+a ridge fit of ln market cap on ln TVL over the 87 comps (exchanges excluded:
+an exchange token prices the exchange). Terms are added in order and kept only
+if they improve **both** held-out tests (leave-one-out and walk-forward by
+listing date):
 
-Every term is fitted from the snapshot at runtime and tested held-out twice
-(fit on half the live protocols, scored on the other half, then swapped;
-median log error of predicted market cap):
+- flat median multiple: miss x4.36 / x4.96 (baseline)
+- + size curve ln TVL: x3.08 / x2.79 — kept (slope 0.359 ± 0.113)
+- + category effect, ridge 16: x3.04 / x2.53 — kept
+- + 7-day growth, + age, + ln chain count: tested, not kept
+- + control (another row's growth): must not help, rejected
 
-- **multiple**: the median market-cap-to-TVL of the snapshot's live protocols
-  in the category (ratios winsorized to [0.01, 1.0], at least 5 live comps or
-  the global median, shrunk toward the global median with k=10, capped to
-  [0.05, 0.6]). Global median on this snapshot: 0.214.
-- **growthMult**: `1 + clamp(change_7d, -40, +60) / 100 x 0.75` (held-out
-  error 1.61/1.65 against 1.64/1.66 without it).
-- **maturityMult**: `0.5 + min(age_days, 730) / 730 x 0.5` (unknown age:
-  365 days).
-- **chain breadth**: tested held-out, dropped — it did not improve both folds.
-- **token odds**: a logistic fit on the category's token base rate, log TVL
-  and age. Brier 0.212/0.219 held-out, against 0.248/0.247 for the base rate.
+Ranges are held-out residual quantiles: P25–P75 covers 49.4% / 54.5% of real
+caps (stated 50%), P10–P90 covers 79.3% / 70.5% (stated 80%). Rank ranges come
+from 200 seeded bootstrap refits.
 
-No protocol name is special-cased. A protocol records no token when the
-snapshot carries no market cap, no CoinGecko id and no symbol for it.
+## Token odds
+
+A ridge logit over 383 dated peers (192 record a token), terms kept by the
+same two-test rule (ten-fold and walk-forward Brier): age, ln TVL, 7-day
+growth and category all survive (Brier 0.197 / 0.208 against a 0.251 / 0.352
+base rate). Odds are a hazard over the peers' record:
+`(F(t_ref) - F(age)) / (1 - F(age))` with `t_ref` the oldest cohort's age
+(5.1 years), capped to [0.01, 0.98]. It is the peers' past, not a forecast.
+
+`implied value = round(value if it launches x token odds)`; the board sorts by
+it. All three snapshot signals — TVL, 7-day growth and no-token age — drive
+every row (growth and age through the odds).
 
 ## Farm verdicts
 
-Each row prices a stated points model: farmers share 4% of the launch value,
-one farmer's share is their deposit against a cohort holding 2% of TVL, costs
-are chain gas for the plan's transactions plus capital at 5% a year. The row
-shows the verdict (farm at $15+/hour net, marginal above $0, skip below), the
-net per hands-on hour, and the break-even deposit. The detail view gives ten
-costed steps derived from the protocol's own record.
+Each row is priced under one stated scenario: plan deposit 0.02% of TVL capped
+by tier ($10k default), drop share 7.5%, 12 weeks, 4% T-bill benchmark.
+`drop = implied x drop share x deposit / (TVL + deposit)`; fees are the plan's
+transactions at the cheapest chain the protocol names plus two $1 withdrawals;
+yield meanwhile is left out. FARM: net of fees beats the T-bill carry and
+$25/hour. MARGINAL: net positive. SKIP: fees exceed the drop. The exit rule
+(TVL down 17.0% in a week) is the snapshot's 5th-percentile weekly move. Every
+row carries 10 costed steps (setup, verify, fund, risk, core, confirm, deepen,
+cadence, watch, record + unwind).
 
-## The board
+## Layout
 
-198 rows ranked by implied value, live-token protocols set aside in their own
-view with the market's own values. The program runs offline under Node 22 and
-writes the same bytes on every run.
+- `main.ts` — entry: reads the snapshot, writes `board.json`, `data.js`,
+  `dashboard/`, `screenshots/` and `dossier.json`.
+- `lib/radar.ts` — classification, both fits with their held-out tests,
+  bootstrap, farm plans, the board and the refit payload.
+- `dashboard/` — the page: board with live scenario controls, a detail view
+  per protocol (waterfall, nearest priced peers, size-curve scatter, farm
+  matrix and steps), the model page and the priced comps. It refits both
+  models on load and recomputes all 198 rows (checksum `7b0c2967`).
+- `screenshots/` — 1280x1280 captures of the board, a detail view, the FARM
+  filter and the model page.
 
-## Run
-
-`node main.ts --input <snapshot.json>` writes `board.json`, `data.js`,
-`dashboard/`, `screenshots/` and `dossier.json` to `/output` (or
-`MAKEFUN_OUTPUT_DIR` outside the grader's container).
+Two runs of `main.ts` produce byte-identical `board.json`, `data.js` and
+`dossier.json`.
