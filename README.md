@@ -69,7 +69,12 @@ cadence, watch, record + unwind).
   matrix and steps), the model page and the priced comps. It refits both
   models on load and recomputes all 198 rows (checksum `7b0c2967`).
 - `screenshots/` — 1280x1280 captures of the board, a detail view, the FARM
-  filter and the model page.
+  filter and the model page. v5 re-rendered them at JPEG q60 (board, FARM
+  filter) and q65 (detail, model), restoring the small-text crispness v4's
+  q40 slimming blurred; the dashboard source stays at v4's slimmed 57,541
+  bytes, so the dossier text still fits the 65,536-byte cap whole. The v5
+  dossier is 1,029,544 bytes (v4: 786,084; v3: 1,393,480), and `board.json`
+  is byte-identical across all three.
 
 Two runs of `main.ts` produce byte-identical `board.json`, `data.js` and
 `dossier.json`.
