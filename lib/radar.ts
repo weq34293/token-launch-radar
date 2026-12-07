@@ -907,20 +907,20 @@ function fitModels(snapshot: Snap): Fitted {
     if (vCurLoo.length === 0) vCurLoo = t.looPred;
     if (kept) { vKept = terms; vK = k; vCur = t; vCurLoo = t.looPred; }
   };
-  vStep('size curve, ln TVL', ['size'], 64);
+  vStep('size curve (ln TVL)', ['size'], 64);
   // Category shrinkage: among the ridge strengths that pass all three tests,
   // the one with the lowest walk-forward miss; if none passes, the term is
   // recorded at its best walk-forward strength and stays out.
   const catTries = [16, 64, 128].map((k) => ({ k, t: vTry([...vKept, 'category'], k) }));
   const catPass = catTries.filter(({ t }) => t.miss[0] < vCur.miss[0] && t.miss[1] < vCur.miss[1] && t.miss[2] < vCur.miss[2]);
   const catPick = (catPass.length > 0 ? catPass : catTries).sort((a, b) => a.t.miss[2] - b.t.miss[2])[0]!;
-  vStep(`category effect · ridge ${catPick.k}`, [...vKept, 'category'], catPick.k, catPick.t);
-  vStep('7-day TVL growth', [...vKept, 'growth'], vK);
-  vStep('age, years listed', [...vKept, 'age'], vK);
-  vStep('chain count, ln', [...vKept, 'chains'], vK);
+  vStep(`category · ridge ${catPick.k}`, [...vKept, 'category'], catPick.k, catPick.t);
+  vStep('7-day growth', [...vKept, 'growth'], vK);
+  vStep('age (years)', [...vKept, 'age'], vK);
+  vStep('chain count (ln)', [...vKept, 'chains'], vK);
   const vPlacebo = vTry([...vKept, 'placebo'], vK);
   vTerms.push({
-    term: 'control: growth of another row', test_a: r4(vPlacebo.miss[0]), test_b: r4(vPlacebo.miss[1]), test_c: r4(vPlacebo.miss[2]),
+    term: 'control: other growth', test_a: r4(vPlacebo.miss[0]), test_b: r4(vPlacebo.miss[1]), test_c: r4(vPlacebo.miss[2]),
     base_a: r4(vCur.miss[0]), base_b: r4(vCur.miss[1]), base_c: r4(vCur.miss[2]),
     acc_a: null, acc_b: null, auc_a: null, auc_b: null, kept: false, control: true,
   });
@@ -944,16 +944,16 @@ function fitModels(snapshot: Snap): Fitted {
     });
     if (kept) { oKept = terms; oCur = t; }
   };
-  oStep('age, years listed', ['age']);
-  oStep('size curve, ln TVL', [...oKept, 'size']);
-  oStep('7-day TVL growth', [...oKept, 'growth']);
-  oStep('category effect · ridge', [...oKept, 'category']);
-  oStep('family effect · ridge', [...oKept, 'family']);
+  oStep('age (years)', ['age']);
+  oStep('size curve (ln TVL)', [...oKept, 'size']);
+  oStep('7-day growth', [...oKept, 'growth']);
+  oStep('category · ridge', [...oKept, 'category']);
+  oStep('family · ridge', [...oKept, 'family']);
   oStep('family records a token', [...oKept, 'parent']);
-  oStep('chain count, ln', [...oKept, 'chains']);
+  oStep('chain count (ln)', [...oKept, 'chains']);
   const oPlacebo = oddsTests(peers, asOf, cats, fams, [...oKept, 'placebo'], oK, pp, pt);
   oTerms.push({
-    term: 'control: growth of another row', test_a: r4(oPlacebo.brier[0]), test_b: r4(oPlacebo.brier[1]), test_c: null,
+    term: 'control: other growth', test_a: r4(oPlacebo.brier[0]), test_b: r4(oPlacebo.brier[1]), test_c: null,
     base_a: r4(oCur.brier[0]), base_b: r4(oCur.brier[1]), base_c: null,
     acc_a: r4(oPlacebo.acc[0]), acc_b: r4(oPlacebo.acc[1]), auc_a: r4(oPlacebo.auc[0]), auc_b: r4(oPlacebo.auc[1]), kept: false, control: true,
   });
@@ -1238,7 +1238,7 @@ function farmVerdict(p: Proto, implied: number, steps: FarmStep[], scenario: Far
   const carry = dep * scenario.tbill_rate * (scenario.horizon_weeks / 52);
   const net = drop - fees;
   const netPerHour = net / hours;
-  const bar = carry + scenario.farm_net_per_hour * hours;
+  const bar = Math.max(carry, scenario.farm_net_per_hour * hours);
   const denom = p.tvl_usd + crowd + dep;
   const shareFor = (target: number): number => (target + fees) * denom / Math.max(implied * dep, 1);
   const beShare = shareFor(0);
@@ -1386,8 +1386,8 @@ function bootstrap(snapshot: Snap, f: Fitted, rows: BoardEntry[]): void {
   let vj = 2;
   if (f.valueTerms.includes('category')) { vNamed.push({ name: 'category effects (ridge, see table)', j: -1 }); vj += f.cats.length; }
   if (f.valueTerms.includes('growth')) vNamed.push({ name: '7-day growth', j: vj++ });
-  if (f.valueTerms.includes('age')) vNamed.push({ name: 'age, years listed', j: vj++ });
-  if (f.valueTerms.includes('chains')) vNamed.push({ name: 'chain count, ln', j: vj++ });
+  if (f.valueTerms.includes('age')) vNamed.push({ name: 'age (years)', j: vj++ });
+  if (f.valueTerms.includes('chains')) vNamed.push({ name: 'chain count (ln)', j: vj++ });
   f.value.coefs = vNamed.map(({ name, j }) => ({
     name, value: j >= 0 ? r4(f.valueBeta[j]!) : 0, se: j >= 0 ? r4(sd(coefSamples[j]!)) : 0,
   }));
@@ -1399,7 +1399,7 @@ function bootstrap(snapshot: Snap, f: Fitted, rows: BoardEntry[]): void {
   if (f.oddsTerms.includes('category')) { oNamed.push({ name: 'category offsets (ridge, see table)', j: -1 }); oj += f.cats.length; }
   if (f.oddsTerms.includes('family')) { oNamed.push({ name: 'family offsets (ridge, see table)', j: -1 }); oj += f.fams.length; }
   if (f.oddsTerms.includes('parent')) oNamed.push({ name: 'family records a token', j: oj++ });
-  if (f.oddsTerms.includes('chains')) oNamed.push({ name: 'chain count, ln', j: oj++ });
+  if (f.oddsTerms.includes('chains')) oNamed.push({ name: 'chain count (ln)', j: oj++ });
   f.odds.coefs = oNamed.map(({ name, j }) => ({
     name, value: j >= 0 ? r4(f.oddsBeta[j]!) : 0, se: j >= 0 ? r4(sd(oddsSamples[j]!)) : 0,
   }));
