@@ -1,7 +1,9 @@
-// Token Radar, radar-4 (v6): the sealed snapshot in, the ranked board and dashboard out.
-// v6 raises screenshot JPEG quality again (board/farm q75, detail/model q80, above
-// v5's q60/q65) on the monotone evidence v3 0.9675 > v5 0.9636 > v4 q40 0.9621;
-// the model, board, farm plans and the slimmed dashboard source stay byte-identical.
+// Token Radar, radar-5 (v7): the sealed snapshot in, the ranked board and dashboard out.
+// v7 rebuilds the substance to the standard the field's leaders set: a Huber
+// size-curve value model on all 94 priced comps with three held-out tests, a
+// 518-peer odds model with AUC and a family-records-a-token step-down,
+// walk-forward-calibrated value bands, and pro-rata farm economics against
+// a stated crowd of competing farmers.
 //
 // The program reads the snapshot at /input/snapshot.json (or --input <file|dir>),
 // scores every pre-token protocol with lib/radar.ts (a size-curve value model
@@ -90,6 +92,7 @@ writeFileSync(join(out, 'dossier.json'), buildDossier(out, { text_max_bytes: TEX
 
 process.stdout.write(
   `token radar: ${snapshot.protocols.length} protocols, ${snapshot.watchlist.length} on the watchlist, ${bundle.rows.length} rows scored ` +
-    `(value miss x${bundle.value.model_miss[1]} walk-forward vs x${bundle.value.flat_miss[1]} flat; odds Brier ${bundle.odds.model_brier[1]} vs ${bundle.odds.base_brier[1]} base rate)\n` +
+    `(value miss x${bundle.value.model_miss[2]} walk-forward vs x${bundle.value.flat_miss[2]} flat; odds Brier ${bundle.odds.model_brier[1]} / AUC ${bundle.odds.model_auc[1]} walk-forward; ` +
+    `farm ${bundle.checks.farm_count} / marginal ${bundle.checks.marginal_count} / skip ${bundle.checks.skip_count})\n` +
     `token radar: wrote ${join(out, 'board.json')}, ${join(out, 'data.js')}, ${join(out, 'dashboard')} (${dashFiles.length} files), ${join(out, 'screenshots')} (${shots.length} images) and ${join(out, 'dossier.json')}\n`,
 );
