@@ -1,7 +1,7 @@
-// Token Radar, radar-4 (v5): the sealed snapshot in, the ranked board and dashboard out.
-// v5 changes only screenshot JPEG quality (board/farm q60, detail/model q65, restored
-// from v4's q40 so small text stays crisp; dossier 1,029,544 bytes); the model, board,
-// farm plans and the slimmed dashboard source are byte-identical to v4.
+// Token Radar, radar-4 (v6): the sealed snapshot in, the ranked board and dashboard out.
+// v6 raises screenshot JPEG quality again (board/farm q75, detail/model q80, above
+// v5's q60/q65) on the monotone evidence v3 0.9675 > v5 0.9636 > v4 q40 0.9621;
+// the model, board, farm plans and the slimmed dashboard source stay byte-identical.
 //
 // The program reads the snapshot at /input/snapshot.json (or --input <file|dir>),
 // scores every pre-token protocol with lib/radar.ts (a size-curve value model
